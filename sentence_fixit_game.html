@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentence Fix-It! 🔧</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1b2d;
+    --card: #162236;
+    --card2: #1e3050;
+    --accent: #f7c948;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #60a5fa;
+    --purple: #c084fc;
+    --text: #e8f0fe;
+    --muted: #7a94b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(96,165,250,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(192,132,252,0.08) 0%, transparent 50%);
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.8rem;
+    color: var(--accent);
+    text-align: center;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 30px rgba(247,201,72,0.3);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 24px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .hud {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .hud-box {
+    background: var(--card);
+    border: 2px solid var(--card2);
+    border-radius: 14px;
+    padding: 10px 20px;
+    text-align: center;
+    min-width: 90px;
+  }
+
+  .hud-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .hud-value {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem;
+    line-height: 1.2;
+  }
+
+  .score-val { color: var(--accent); }
+  .streak-val { color: var(--green); }
+  .lives-val { color: var(--red); }
+  .q-val { color: var(--blue); }
+
+  .progress-bar {
+    width: 100%;
+    max-width: 600px;
+    height: 8px;
+    background: var(--card2);
+    border-radius: 99px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+
+  .game-card {
+    background: var(--card);
+    border: 2px solid var(--card2);
+    border-radius: 20px;
+    padding: 28px;
+    max-width: 640px;
+    width: 100%;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .game-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--purple), var(--blue));
+  }
+
+  .question-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--purple);
+    margin-bottom: 10px;
+  }
+
+  .error-type {
+    display: inline-block;
+    background: rgba(247,201,72,0.12);
+    border: 1px solid rgba(247,201,72,0.3);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .sentence-display {
+    font-size: 1.25rem;
+    line-height: 1.7;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--card2);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .sentence-display .error-highlight {
+    background: rgba(248,113,113,0.2);
+    border-bottom: 2px solid var(--red);
+    border-radius: 4px;
+    padding: 1px 2px;
+    color: var(--red);
+    font-weight: 800;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .option-btn {
+    background: var(--card2);
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: left;
+    line-height: 1.4;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--blue);
+    background: rgba(96,165,250,0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(96,165,250,0.15);
+  }
+
+  .option-btn.correct {
+    border-color: var(--green);
+    background: rgba(74,222,128,0.15);
+    color: var(--green);
+  }
+
+  .option-btn.wrong {
+    border-color: var(--red);
+    background: rgba(248,113,113,0.15);
+    color: var(--red);
+  }
+
+  .option-btn.reveal-correct {
+    border-color: var(--green);
+    background: rgba(74,222,128,0.1);
+    color: var(--green);
+  }
+
+  .option-btn:disabled { cursor: default; transform: none; }
+
+  .option-letter {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.1);
+    text-align: center;
+    line-height: 24px;
+    font-size: 0.8rem;
+    margin-right: 8px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .feedback-box {
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    font-weight: 700;
+    font-size: 1rem;
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.5;
+  }
+
+  .feedback-box.correct {
+    display: flex;
+    background: rgba(74,222,128,0.1);
+    border: 2px solid rgba(74,222,128,0.3);
+    color: var(--green);
+  }
+
+  .feedback-box.wrong {
+    display: flex;
+    background: rgba(248,113,113,0.1);
+    border: 2px solid rgba(248,113,113,0.3);
+    color: var(--red);
+  }
+
+  .feedback-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .feedback-text { color: var(--text); }
+  .feedback-text strong { color: var(--green); }
+
+  .next-btn {
+    display: none;
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #f5a623);
+    border: none;
+    border-radius: 14px;
+    padding: 16px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    color: #1a1000;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.5px;
+  }
+
+  .next-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(247,201,72,0.35);
+  }
+
+  /* End screen */
+  .end-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 10px;
+    max-width: 500px;
+    width: 100%;
+  }
+
+  .end-emoji { font-size: 5rem; margin-bottom: 12px; animation: bounce 0.6s ease infinite alternate; }
+  @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+  .end-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .end-grade {
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-bottom: 24px;
+    font-weight: 700;
+  }
+
+  .end-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 28px;
+  }
+
+  .end-stat {
+    background: var(--card);
+    border: 2px solid var(--card2);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  .end-stat-val {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+  }
+
+  .end-stat-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .restart-btn {
+    background: linear-gradient(135deg, var(--accent), #f5a623);
+    border: none;
+    border-radius: 14px;
+    padding: 16px 40px;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    color: #1a1000;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .restart-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 28px rgba(247,201,72,0.4);
+  }
+
+  .tip-box {
+    max-width: 640px;
+    width: 100%;
+    background: rgba(96,165,250,0.07);
+    border: 1px solid rgba(96,165,250,0.2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .tip-box span { color: var(--blue); font-weight: 800; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  .shake { animation: shake 0.4s ease; }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  .pop { animation: pop 0.3s ease; }
+</style>
+</head>
+<body>
+
+<h1>🔧 Sentence Fix-It!</h1>
+<p class="subtitle">Find the grammar mistake & fix it!</p>
+
+<div class="hud">
+  <div class="hud-box"><div class="hud-label">Score</div><div class="hud-value score-val" id="score">0</div></div>
+  <div class="hud-box"><div class="hud-label">Streak 🔥</div><div class="hud-value streak-val" id="streak">0</div></div>
+  <div class="hud-box"><div class="hud-label">Lives</div><div class="hud-value lives-val" id="lives">❤️❤️❤️</div></div>
+  <div class="hud-box"><div class="hud-label">Question</div><div class="hud-value q-val" id="qnum">1/10</div></div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+
+<div id="game-area">
+  <div class="game-card" id="card">
+    <div class="question-label">Find & Fix the Error</div>
+    <div class="error-type" id="error-type">Punctuation</div>
+    <div class="sentence-display" id="sentence-display"></div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="feedback-box" id="feedback">
+      <div class="feedback-icon" id="feedback-icon">✅</div>
+      <div class="feedback-text" id="feedback-text"></div>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+  </div>
+  <div class="tip-box" id="tip-box">💡 <span>Tip:</span> Read the sentence carefully and listen for what sounds wrong!</div>
+</div>
+
+<div class="end-screen" id="end-screen">
+  <div class="end-emoji" id="end-emoji">🏆</div>
+  <div class="end-title" id="end-title">Amazing Work!</div>
+  <div class="end-grade" id="end-grade">You're a grammar champion!</div>
+  <div class="end-stats">
+    <div class="end-stat"><div class="end-stat-val score-val" id="final-score">0</div><div class="end-stat-label">Final Score</div></div>
+    <div class="end-stat"><div class="end-stat-val streak-val" id="final-correct">0</div><div class="end-stat-label">Correct</div></div>
+    <div class="end-stat"><div class="end-stat-val" style="color:var(--purple)" id="final-pct">0%</div><div class="end-stat-label">Accuracy</div></div>
+    <div class="end-stat"><div class="end-stat-val" style="color:var(--blue)" id="final-streak">0</div><div class="end-stat-label">Best Streak</div></div>
+  </div>
+  <button class="restart-btn" onclick="restartGame()">🔄 Play Again</button>
+</div>
+
+<script>
+const questions = [
+  {
+    sentence: 'me and my friend went to the store yesterday.',
+    errorWord: 'me and my friend',
+    errorType: 'Subject Pronoun',
+    options: ['Me and my friend', 'My friend and me', 'My friend and I', 'I and my friend'],
+    correct: 2,
+    explanation: '<strong>"My friend and I"</strong> is correct because "I" is used as the subject of a sentence, never "me" as the subject.'
+  },
+  {
+    sentence: 'The dog wagged it\'s tail happily.',
+    errorWord: "it's",
+    errorType: 'Apostrophe / Possessive',
+    options: ["it's tail", "its' tail", "its tail", "its's tail"],
+    correct: 2,
+    explanation: '<strong>"its"</strong> (no apostrophe) shows possession. "It\'s" always means "it is."'
+  },
+  {
+    sentence: 'She runned all the way to school.',
+    errorWord: 'runned',
+    errorType: 'Irregular Verb',
+    options: ['runned', 'run', 'ran', 'running'],
+    correct: 2,
+    explanation: '<strong>"Ran"</strong> is the correct past tense of the irregular verb "run." We don\'t say "runned."'
+  },
+  {
+    sentence: 'Their going to the movies tonight.',
+    errorWord: 'Their',
+    errorType: 'Homophones',
+    options: ['Their', 'There', 'They\'re', 'Theyre'],
+    correct: 2,
+    explanation: '<strong>"They\'re"</strong> means "they are." "Their" shows possession, and "there" refers to a place.'
+  },
+  {
+    sentence: 'He don\'t know the answer to the question.',
+    errorWord: "don't",
+    errorType: 'Subject-Verb Agreement',
+    options: ["don't know", "doesn't knows", "doesn't know", "do not knows"],
+    correct: 2,
+    explanation: '<strong>"Doesn\'t"</strong> agrees with the singular subject "He." Use "doesn\'t" for he/she/it.'
+  },
+  {
+    sentence: 'The book is more better than the movie.',
+    errorWord: 'more better',
+    errorType: 'Double Comparative',
+    options: ['more better', 'most better', 'more good', 'better'],
+    correct: 3,
+    explanation: '<strong>"Better"</strong> is already a comparative adjective. Adding "more" creates a double comparative, which is incorrect.'
+  },
+  {
+    sentence: 'I seen the new superhero movie last weekend.',
+    errorWord: 'seen',
+    errorType: 'Helping Verb Missing',
+    options: ['seen', 'have saw', 'have seen', 'had saw'],
+    correct: 2,
+    explanation: '<strong>"Have seen"</strong> is correct. "Seen" always needs a helping verb like "have," "has," or "had."'
+  },
+  {
+    sentence: 'The teacher gave the assignment to jake and sarah.',
+    errorWord: 'jake and sarah',
+    errorType: 'Capitalization',
+    options: ['jake and sarah', 'Jake and sarah', 'jake and Sarah', 'Jake and Sarah'],
+    correct: 3,
+    explanation: '<strong>"Jake and Sarah"</strong> — proper nouns (names of people) must always be capitalized.'
+  },
+  {
+    sentence: 'We was excited for the school trip.',
+    errorWord: 'was',
+    errorType: 'Subject-Verb Agreement',
+    options: ['We was', 'We is', 'We were', 'We been'],
+    correct: 2,
+    explanation: '<strong>"We were"</strong> is correct. "Was" is for singular subjects (I, he, she, it). "Were" is for plural subjects like "we."'
+  },
+  {
+    sentence: 'The students brung their lunch to the picnic.',
+    errorWord: 'brung',
+    errorType: 'Irregular Verb',
+    options: ['brung', 'brang', 'brought', 'bringed'],
+    correct: 2,
+    explanation: '<strong>"Brought"</strong> is the correct past tense of "bring." "Brung" and "brang" are not standard English.'
+  },
+  {
+    sentence: 'Between you and I, the test was really hard.',
+    errorWord: 'you and I',
+    errorType: 'Object Pronoun',
+    options: ['you and I', 'you and me', 'you and myself', 'I and you'],
+    correct: 1,
+    explanation: '<strong>"You and me"</strong> is correct after a preposition like "between." Use object pronouns (me, him, her) after prepositions.'
+  },
+  {
+    sentence: 'The boys team won the championship game.',
+    errorWord: 'boys team',
+    errorType: 'Missing Apostrophe',
+    options: ["boys team", "boy's team", "boys' team", "boys's team"],
+    correct: 2,
+    explanation: '<strong>"Boys\' team"</strong> — when a plural noun ends in s, add only an apostrophe after the s to show possession.'
+  }
+];
+
+let shuffled = [];
+let current = 0;
+let score = 0;
+let streak = 0;
+let bestStreak = 0;
+let lives = 3;
+let correct = 0;
+let answered = false;
+const TOTAL = 10;
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function startGame() {
+  shuffled = shuffle(questions).slice(0, TOTAL);
+  current = 0; score = 0; streak = 0; bestStreak = 0; lives = 3; correct = 0; answered = false;
+  document.getElementById('game-area').style.display = 'block';
+  document.getElementById('end-screen').style.display = 'none';
+  updateHUD();
+  loadQuestion();
+}
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('lives').textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+  document.getElementById('qnum').textContent = `${current + 1}/${TOTAL}`;
+  document.getElementById('progress').style.width = `${(current / TOTAL) * 100}%`;
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = shuffled[current];
+  document.getElementById('error-type').textContent = q.errorType;
+
+  // Highlight the error word in the sentence
+  const highlighted = q.sentence.replace(q.errorWord, `<span class="error-highlight">${q.errorWord}</span>`);
+  document.getElementById('sentence-display').innerHTML = highlighted;
+
+  // Build options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  // Hide feedback & next
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback-box';
+  document.getElementById('next-btn').style.display = 'none';
+
+  // Tip
+  const tips = [
+    '💡 <span>Tip:</span> Say the sentence out loud — does it sound right?',
+    '💡 <span>Tip:</span> Check for subject-verb agreement first!',
+    '💡 <span>Tip:</span> Look for pronouns — are they the right form?',
+    '💡 <span>Tip:</span> Watch for homophones — words that sound alike but are spelled differently.',
+    '💡 <span>Tip:</span> Check capitalization — are all proper nouns capitalized?'
+  ];
+  document.getElementById('tip-box').innerHTML = tips[current % tips.length];
+  updateHUD();
+}
+
+function selectAnswer(index) {
+  if (answered) return;
+  answered = true;
+  const q = shuffled[current];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  const fbText = document.getElementById('feedback-text');
+  const fbIcon = document.getElementById('feedback-icon');
+
+  if (index === q.correct) {
+    btns[index].classList.add('correct');
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    correct++;
+    const bonus = streak >= 3 ? Math.floor(streak / 3) * 5 : 0;
+    score += 10 + bonus;
+    fb.className = 'feedback-box correct';
+    fbIcon.textContent = streak >= 3 ? '🔥' : '✅';
+    fbText.innerHTML = `${streak >= 3 ? `<strong>🔥 ${streak} in a row! +${bonus} bonus points!</strong><br>` : '<strong>Correct!</strong> '}${q.explanation}`;
+    document.getElementById('card').classList.add('pop');
+    setTimeout(() => document.getElementById('card').classList.remove('pop'), 300);
+  } else {
+    btns[index].classList.add('wrong');
+    btns[q.correct].classList.add('reveal-correct');
+    streak = 0;
+    lives--;
+    score = Math.max(0, score - 2);
+    fb.className = 'feedback-box wrong';
+    fbIcon.textContent = '❌';
+    fbText.innerHTML = `<strong>Not quite!</strong> The correct answer is <strong style="color:var(--green)">"${q.options[q.correct]}"</strong>.<br>${q.explanation}`;
+    document.getElementById('card').classList.add('shake');
+    setTimeout(() => document.getElementById('card').classList.remove('shake'), 400);
+  }
+
+  updateHUD();
+  document.getElementById('next-btn').style.display = 'block';
+
+  if (lives <= 0) {
+    document.getElementById('next-btn').textContent = 'See Results →';
+  }
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= TOTAL || lives <= 0) {
+    showEndScreen();
+  } else {
+    document.getElementById('next-btn').style.display = 'none';
+    loadQuestion();
+  }
+}
+
+function showEndScreen() {
+  document.getElementById('game-area').style.display = 'none';
+  const end = document.getElementById('end-screen');
+  end.style.display = 'flex';
+
+  const pct = Math.round((correct / TOTAL) * 100);
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-correct').textContent = `${correct}/${TOTAL}`;
+  document.getElementById('final-pct').textContent = pct + '%';
+  document.getElementById('final-streak').textContent = bestStreak;
+
+  let emoji, title, grade;
+  if (pct >= 90) { emoji = '🏆'; title = 'Grammar Champion!'; grade = 'Absolutely outstanding! You\'re a master!'; }
+  else if (pct >= 70) { emoji = '⭐'; title = 'Great Job!'; grade = 'Really solid work! Keep practicing!'; }
+  else if (pct >= 50) { emoji = '📚'; title = 'Good Effort!'; grade = 'You\'re getting there! Review and try again.'; }
+  else { emoji = '💪'; title = 'Keep Practicing!'; grade = 'Grammar takes practice — you\'ve got this!'; }
+
+  document.getElementById('end-emoji').textContent = emoji;
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-grade').textContent = grade;
+  document.getElementById('progress').style.width = '100%';
+}
+
+function restartGame() { startGame(); }
+
+startGame();
+</script>
+</body>
+</html>
